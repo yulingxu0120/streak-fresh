@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>連勝紀錄</title>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="連勝紀錄"/>
+  <meta name="theme-color" content="#1a1a18"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0f0f0e;
+      --surface: #1c1c1a;
+      --surface2: #252523;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.13);
+      --text: #f0f0ec;
+      --muted: #6e6e66;
+      --muted2: #9a9a90;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f5f5f0;
+        --surface: #ffffff;
+        --surface2: #f0f0ea;
+        --border: rgba(0,0,0,0.07);
+        --border2: rgba(0,0,0,0.12);
+        --text: #1a1a18;
+        --muted: #a0a098;
+        --muted2: #777770;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: var(--bg); font-family: 'Nunito', sans-serif; color: var(--text); overflow: hidden; }
+
+    /* ── APP SHELL ── */
+    #app { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* ── HEADER ── */
+    .header {
+      padding: calc(var(--safe-top) + 14px) 20px 0;
+      flex-shrink: 0;
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .app-brand { font-size: 18px; font-weight: 900; letter-spacing: -0.02em; }
+    .brand-fire { margin-right: 4px; }
+    .header-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border2);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:active { opacity: 0.7; transform: scale(0.93); }
+
+    /* ── HABIT TABS ── */
+    .habit-tabs-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 0 20px 14px;
+      scrollbar-width: none;
+    }
+    .habit-tabs-wrap::-webkit-scrollbar { display: none; }
+    .habit-tabs { display: flex; gap: 8px; width: max-content; }
+    .habit-tab {
+      display: flex; align-items: center; gap: 6px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border2);
+      background: var(--surface);
+      font-size: 14px; font-weight: 700;
+      font-family: 'Nunito', sans-serif;
+      color: var(--muted2);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+      position: relative;
+    }
+    .habit-tab.active {
+      border-color: transparent;
+      color: white;
+    }
+    .habit-tab .tab-streak {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.15);
+    }
+    .habit-tab:not(.active) .tab-streak { background: var(--surface2); color: var(--muted2); }
+    .add-tab-btn {
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px dashed var(--border2);
+      background: transparent;
+      font-size: 20px;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+    }
+    .add-tab-btn:active { opacity: 0.6; }
+
+    /* ── MAIN SCROLL ── */
+    .main-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 0 20px calc(var(--safe-bottom) + 20px);
+    }
+
+    /* ── HERO ── */
+    .hero { text-align: center; padding: 8px 0 20px; }
+    .flame-ring-wrap {
+      position: relative;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 140px; height: 140px;
+      margin-bottom: 12px;
+    }
+    .flame-ring-wrap svg {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      transform: rotate(-90deg);
+    }
+    .flame-ring-wrap svg circle { fill: none; stroke-width: 5; stroke-linecap: round; }
+    .ring-bg { stroke: var(--surface2); }
+    .ring-fill { stroke-dasharray: 376; stroke-dashoffset: 376; transition: stroke-dashoffset 1s cubic-bezier(.4,0,.2,1); }
+    .flame-inner { z-index: 1; display: flex; flex-direction: column; align-items: center; }
+    .flame-emoji { font-size: 42px; line-height: 1; }
+    .flame-emoji.alive { animation: fp 2s ease-in-out infinite; }
+    .flame-emoji.dead { filter: grayscale(1); opacity: 0.35; }
+    @keyframes fp { 0%,100%{transform:scale(1) rotate(-2deg)} 50%{transform:scale(1.1) rotate(2deg)} }
+    .streak-num { font-size: 38px; font-weight: 900; line-height: 1; }
+    .streak-unit { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .streak-msg { font-size: 14px; font-weight: 600; color: var(--muted2); margin-top: 4px; }
+
+    /* ── CHECK BUTTON ── */
+    .check-btn {
+      width: 100%; padding: 17px;
+      border: none; border-radius: 18px;
+      font-size: 16px; font-weight: 800;
+      font-family: 'Nunito', sans-serif;
+      cursor: pointer;
+      transition: transform 0.12s, opacity 0.2s;
+      margin-bottom: 16px;
+    }
+    .check-btn.unchecked { color: white; box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
+    .check-btn.unchecked:active { transform: scale(0.96); }
+    .check-btn.checked { background: var(--surface); color: var(--muted2); border: 1px solid var(--border2); box-shadow: none; }
+
+    /* ── STATS ── */
+    .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 16px; }
+    .stat { background: var(--surface); border-radius: 14px; border: 1px solid var(--border); padding: 12px 8px; text-align: center; }
+    .stat-v { font-size: 22px; font-weight: 900; }
+    .stat-l { font-size: 10px; font-weight: 700; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    /* ── CALENDAR ── */
+    .cal-card {
+      background: var(--surface); border-radius: 18px;
+      border: 1px solid var(--border); padding: 16px;
+      margin-bottom: 16px;
+    }
+    .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .cal-title { font-size: 14px; font-weight: 800; }
+    .cal-nav { background: none; border: none; font-size: 22px; color: var(--muted2); cursor: pointer; padding: 2px 8px; border-radius: 8px; font-family: 'Nunito', sans-serif; }
+    .cal-nav:active { background: var(--surface2); }
+    .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+    .cal-dow { font-size: 10px; font-weight: 700; color: var(--muted); text-align: center; padding: 2px 0 6px; }
+    .cal-day {
+      aspect-ratio: 1; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+      cursor: pointer; color: var(--text);
+      position: relative; transition: transform 0.1s;
+    }
+    .cal-day:active { transform: scale(0.82); }
+    .cal-day.done { color: white; }
+    .cal-day.today:not(.done) { outline: 2px solid; outline-offset: 1px; }
+    .cal-day.future { opacity: 0.2; pointer-events: none; }
+    .cal-day.other-month { opacity: 0.18; }
+    /* note dot */
+    .cal-day .note-dot {
+      position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+      width: 4px; height: 4px; border-radius: 50%;
+      background: rgba(255,255,255,0.7);
+    }
+    .cal-day:not(.done) .note-dot { background: var(--muted2); }
+
+    /* ── MILESTONES ── */
+    .ms-card { background: var(--surface); border-radius: 18px; border: 1px solid var(--border); padding: 16px; margin-bottom: 16px; }
+    .section-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 12px; }
+    .ms-list { display: flex; flex-direction: column; gap: 8px; }
+    .ms-item { display: flex; align-items: center; gap: 12px; }
+    .ms-icon-wrap {
+      width: 38px; height: 38px; border-radius: 11px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 19px; flex-shrink: 0;
+      background: var(--surface2);
+      transition: background 0.3s;
+    }
+    .ms-icon-wrap.earned { }
+    .ms-info { flex: 1; }
+    .ms-name { font-size: 14px; font-weight: 700; }
+    .ms-days { font-size: 11px; color: var(--muted2); }
+    .ms-tick { font-size: 16px; opacity: 0; transition: opacity 0.3s; }
+    .ms-tick.earned { opacity: 1; }
+
+    /* ── MODALS ── */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: flex; align-items: flex-end;
+      z-index: 100; opacity: 0; pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .overlay.show { opacity: 1; pointer-events: all; }
+    .sheet {
+      width: 100%; background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      padding: 20px 20px calc(var(--safe-bottom) + 24px);
+      transform: translateY(100%);
+      transition: transform 0.32s cubic-bezier(.4,0,.2,1);
+      max-height: 88vh; overflow-y: auto;
+    }
+    .overlay.show .sheet { transform: translateY(0); }
+    .sheet-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 auto 20px; }
+    .sheet-title { font-size: 18px; font-weight: 900; margin-bottom: 18px; }
+
+    /* inputs */
+    .field-label { font-size: 12px; font-weight: 700; color: var(--muted2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .field-input, .field-textarea {
+      width: 100%; padding: 13px 14px;
+      border: 1.5px solid var(--border2); border-radius: 12px;
+      font-size: 15px; font-family: 'Nunito', sans-serif; font-weight: 600;
+      background: var(--surface2); color: var(--text);
+      margin-bottom: 16px;
+    }
+    .field-input:focus, .field-textarea:focus { outline: none; }
+    .field-textarea { resize: none; height: 80px; line-height: 1.5; }
+
+    /* emoji picker */
+    .emoji-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .emoji-opt {
+      width: 42px; height: 42px; border-radius: 10px;
+      border: 2px solid var(--border2); background: var(--surface2);
+      font-size: 20px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.12s;
+    }
+    .emoji-opt.selected { border-color: currentColor; background: var(--surface); }
+    .emoji-opt:active { transform: scale(0.88); }
+
+    /* color picker */
+    .color-row { display: flex; gap: 8px; margin-bottom: 20px; }
+    .color-opt {
+      width: 32px; height: 32px; border-radius: 50%;
+      cursor: pointer; border: 3px solid transparent;
+      transition: all 0.12s;
+    }
+    .color-opt.selected { border-color: var(--text); transform: scale(1.15); }
+
+    /* buttons */
+    .btn-primary {
+      width: 100%; padding: 15px;
+      border: none; border-radius: 14px;
+      font-size: 15px; font-weight: 800;
+      font-family: 'Nunito', sans-serif;
+      color: white; cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-primary:active { opacity: 0.85; }
+    .btn-ghost {
+      width: 100%; padding: 13px;
+      border: 1px solid var(--border2); border-radius: 14px;
+      font-size: 14px; font-weight: 700;
+      font-family: 'Nunito', sans-serif;
+      background: transparent; color: var(--muted2);
+      cursor: pointer;
+    }
+    .btn-danger {
+      width: 100%; padding: 13px;
+      border: 1px solid rgba(239,68,68,0.3); border-radius: 14px;
+      font-size: 14px; font-weight: 700;
+      font-family: 'Nunito', sans-serif;
+      background: transparent; color: #ef4444;
+      cursor: pointer; margin-top: 10px;
+    }
+
+    /* ── NOTE DETAIL MODAL ── */
+    .day-detail-date { font-size: 13px; color: var(--muted2); font-weight: 600; margin-bottom: 18px; }
+    .note-display {
+      background: var(--surface2); border-radius: 12px;
+      padding: 14px; font-size: 15px; font-weight: 600;
+      line-height: 1.6; color: var(--text); margin-bottom: 16px;
+      min-height: 60px; white-space: pre-wrap;
+    }
+    .note-empty { color: var(--muted); font-style: italic; }
+
+    /* ── MANAGE HABITS ── */
+    .manage-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+    .manage-item {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface2); border-radius: 12px;
+      padding: 12px 14px; border: 1px solid var(--border);
+    }
+    .manage-item-icon { font-size: 22px; }
+    .manage-item-name { flex: 1; font-size: 15px; font-weight: 700; }
+    .manage-item-streak { font-size: 12px; color: var(--muted2); font-weight: 600; }
+    .manage-del {
+      background: none; border: none; font-size: 18px;
+      color: #ef4444; cursor: pointer; padding: 4px 8px;
+    }
+
+
+    /* emoji free input */
+    .emoji-input-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .emoji-preview { width:54px; height:54px; border-radius:14px; border:2px solid var(--border2); background:var(--surface2); font-size:28px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .emoji-input { flex:1; margin-bottom:0 !important; font-size:15px; }
+    .emoji-hint { font-size:11px; color:var(--muted2); font-weight:600; margin-bottom:10px; line-height:1.4; }
+    .emoji-opt { width:38px; height:38px; font-size:18px; }
+    /* drag reorder */
+    .manage-item { touch-action: pan-y; user-select:none; -webkit-user-select:none; }
+    .drag-handle { width:34px; height:36px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:20px; touch-action:none; cursor:grab; flex-shrink:0; margin-left:-6px; }
+    .manage-item.dragging { opacity:0.55; border-color:var(--muted2); transform:scale(1.02); position:relative; z-index:5; }
+    .manage-hint { font-size:12px; color:var(--muted2); font-weight:600; margin:-6px 0 14px; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 14px); left: 50%;
+      transform: translateX(-50%) translateY(-70px);
+      background: var(--text); color: var(--bg);
+      padding: 11px 20px; border-radius: 20px;
+      font-size: 14px; font-weight: 700;
+      z-index: 300; white-space: nowrap; pointer-events: none;
+      transition: transform 0.38s cubic-bezier(.175,.885,.32,1.275);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── CONFETTI ── */
+    .confetti-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 400; }
+    .cp {
+      position: absolute; width: 8px; height: 8px; border-radius: 2px;
+      animation: cf 1.6s ease-in forwards;
+    }
+    @keyframes cf { 0%{transform:translateY(-10px) rotate(0);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
+
+    /* ── INSTALL BANNER ── */
+    .install-tip {
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: 14px; padding: 12px 14px;
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .install-tip-text { flex: 1; font-size: 12px; font-weight: 600; color: var(--muted2); line-height: 1.4; }
+    .install-tip-close { background: none; border: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div class="app-brand"><span class="brand-fire">🔥</span>連勝紀錄</div>
+      <div class="header-actions">
+        <button class="icon-btn" onclick="openManage()" title="管理習慣">⚙️</button>
+      </div>
+    </div>
+    <!-- HABIT TABS -->
+    <div class="habit-tabs-wrap">
+      <div class="habit-tabs" id="habitTabs">
+        <button class="add-tab-btn" onclick="openAddHabit()">＋</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-scroll" id="mainScroll">
+    <div id="installTip" class="install-tip" style="display:none">
+      <span style="font-size:22px">📲</span>
+      <div class="install-tip-text">Safari → 分享按鈕 ↑ → 「加入主畫面」即可安裝到桌面！</div>
+      <button class="install-tip-close" onclick="dismissInstall()">✕</button>
+    </div>
+    <div id="backupTip" class="install-tip" style="display:none">
+      <span style="font-size:22px">💾</span>
+      <div class="install-tip-text" id="backupTipText">記得備份你的紀錄</div>
+      <button class="icon-btn" style="width:auto;padding:0 12px;font-size:12px;font-weight:800;font-family:inherit" onclick="exportBackupFile()">備份</button>
+    </div>
+
+    <!-- HERO -->
+    <div class="hero">
+      <div class="flame-ring-wrap">
+        <svg viewBox="0 0 140 140"><circle class="ring-bg" cx="70" cy="70" r="60"/><circle class="ring-fill" id="ringFill" cx="70" cy="70" r="60"/></svg>
+        <div class="flame-inner">
+          <div class="flame-emoji" id="flameEmoji">🔥</div>
+          <div class="streak-num" id="streakNum">0</div>
+          <div class="streak-unit">天</div>
+        </div>
+      </div>
+      <div class="streak-msg" id="streakMsg">選擇或新增習慣開始吧！</div>
+    </div>
+
+    <!-- CHECK BTN -->
+    <button class="check-btn unchecked" id="checkBtn" onclick="toggleToday()">✓ 今天完成打卡！</button>
+
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat"><div class="stat-v" id="sCur">0</div><div class="stat-l">目前連勝</div></div>
+      <div class="stat"><div class="stat-v" id="sBest">0</div><div class="stat-l">最高紀錄</div></div>
+      <div class="stat"><div class="stat-v" id="sTotal">0</div><div class="stat-l">累計天數</div></div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="cal-card">
+      <div class="cal-header">
+        <button class="cal-nav" onclick="prevMonth()">‹</button>
+        <div class="cal-title" id="calTitle"></div>
+        <button class="cal-nav" onclick="nextMonth()">›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <!-- MILESTONES -->
+    <div class="ms-card">
+      <div class="section-title">🏆 里程碑</div>
+      <div class="ms-list" id="msList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL: ADD HABIT ── -->
+<div class="overlay" id="addHabitOverlay" onclick="handleOvClick(event,'addHabitOverlay')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="addHabitTitle">新增習慣</div>
+    <div class="field-label">名稱</div>
+    <input class="field-input" id="hName" type="text" maxlength="16" placeholder="例：日文學習、戒糖..."/>
+    <div class="field-label">圖示（可輸入任何 emoji）</div>
+    <div class="emoji-input-row">
+      <div class="emoji-preview" id="emojiPreview">📚</div>
+      <input class="field-input emoji-input" id="emojiInput" type="text" placeholder="點這裡，用手機的 emoji 鍵盤選一個" autocomplete="off" oninput="onEmojiInput(this.value)"/>
+    </div>
+    <div class="emoji-hint">在輸入框切換到 emoji 鍵盤（🌐 / 😀）就能選任何圖示；也可以點下面的快速選項</div>
+    <div class="emoji-row" id="emojiRow"></div>
+    <div class="field-label">顏色</div>
+    <div class="color-row" id="colorRow"></div>
+    <button class="btn-primary" id="addHabitSaveBtn" onclick="saveHabit()">儲存</button>
+    <button class="btn-ghost" onclick="closeOverlay('addHabitOverlay')">取消</button>
+  </div>
+</div>
+
+<!-- ── MODAL: MANAGE HABITS ── -->
+<div class="overlay" id="manageOverlay" onclick="handleOvClick(event,'manageOverlay')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">管理習慣</div>
+    <div class="manage-hint">按住左側 ☰ 上下拖曳，可調整順序</div>
+    <div class="manage-list" id="manageList"></div>
+    <div class="field-label" style="margin-top:4px">備份與還原</div>
+    <div class="manage-hint" style="margin-top:0" id="lastBackupLabel"></div>
+    <button class="btn-primary" style="background:#10B981;margin-bottom:8px" onclick="exportBackupFile()">💾 儲存備份檔</button>
+    <button class="btn-ghost" onclick="copyBackup()">📋 複製備份文字</button>
+    <button class="btn-ghost" style="margin-top:8px" onclick="document.getElementById('restoreFile').click()">📂 從備份檔還原</button>
+    <input type="file" id="restoreFile" accept=".json,application/json,text/plain" style="display:none" onchange="restoreFromFile(this)"/>
+    <button class="btn-ghost" style="margin-top:8px" onclick="toggleRestore()">📥 貼上備份文字還原</button>
+    <div id="restoreArea" style="display:none;margin-top:10px">
+      <textarea class="field-textarea" id="restoreInput" style="height:110px;font-size:12px" placeholder="把備份文字貼在這裡"></textarea>
+      <button class="btn-primary" style="background:#555;margin-bottom:0" onclick="restoreBackup()">還原（會覆蓋目前資料）</button>
+    </div>
+    <button class="btn-primary" style="background:#555;margin-top:16px" onclick="closeOverlay('manageOverlay');openAddHabit()">＋ 新增習慣</button>
+    <button class="btn-ghost" onclick="closeOverlay('manageOverlay')">關閉</button>
+  </div>
+</div>
+
+<!-- ── MODAL: DAY DETAIL ── -->
+<div class="overlay" id="dayOverlay" onclick="handleOvClick(event,'dayOverlay')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="dayTitle">打卡紀錄</div>
+    <div class="day-detail-date" id="dayDateLabel"></div>
+
+    <div class="field-label">完成狀態</div>
+    <div style="display:flex;gap:10px;margin-bottom:18px">
+      <button class="btn-primary" id="dayToggleBtn" onclick="toggleDayFromModal()" style="margin:0;flex:1;font-size:14px"></button>
+    </div>
+
+    <div class="field-label">備註</div>
+    <div id="noteViewArea">
+      <div class="note-display" id="noteDisplay"></div>
+      <button class="btn-ghost" onclick="switchToNoteEdit()" id="editNoteBtn" style="margin-bottom:0">✏️ 編輯備註</button>
+    </div>
+    <div id="noteEditArea" style="display:none">
+      <textarea class="field-textarea" id="noteInput" placeholder="記下今天做了什麼，例：日文第一課、跑步30分鐘..."></textarea>
+      <button class="btn-primary" onclick="saveNote()" style="margin-bottom:8px">儲存備註</button>
+      <button class="btn-ghost" onclick="cancelNoteEdit()">取消</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="confetti-wrap" id="confetti"></div>
+
+<script>
+// ── CONSTANTS ──────────────────────────────────────────
+const MILESTONES = [
+  { days:3,  icon:'⚡', name:'良好開始',  desc:'連續 3 天' },
+  { days:7,  icon:'🌟', name:'一週習慣',  desc:'連續 7 天' },
+  { days:14, icon:'💪', name:'鋼鐵意志',  desc:'連續 14 天' },
+  { days:21, icon:'🧠', name:'習慣養成',  desc:'連續 21 天' },
+  { days:30, icon:'🏅', name:'月度英雄',  desc:'連續 30 天' },
+  { days:60, icon:'🔮', name:'超凡堅持',  desc:'連續 60 天' },
+  { days:100,icon:'💯', name:'百天傳奇',  desc:'連續 100 天'},
+];
+const EMOJIS = ['📚','🇯🇵','🇰🇷','🏃','🧘','🥗','💊','✍️','🎸','🎨','💻','🧹','🚭','🦷','💰','🛌','🦵','🍬','🏋️','🚴','💧','📖'];
+const COLORS = ['#FF6B35','#F59E0B','#10B981','#3B82F6','#8B5CF6','#EC4899','#14B8A6','#EF4444'];
+const MSGS   = ['開始你的第一天吧！','很棒的開始！加油！💪','習慣正在養成！','驚人的堅持力！🔥','你是連勝傳奇！🏆'];
+
+// ── STATE ──────────────────────────────────────────────
+let state = {
+  habits: [
+    { id:'h1', name:'日文學習', emoji:'🇯🇵', color:'#3B82F6', checkedDates:[], notes:{}, bestStreak:0 },
+    { id:'h2', name:'每日運動', emoji:'🏃', color:'#10B981', checkedDates:[], notes:{}, bestStreak:0 },
+    { id:'h3', name:'戒糖',     emoji:'🥗', color:'#F59E0B', checkedDates:[], notes:{}, bestStreak:0 },
+  ],
+  activeHabitId: 'h1',
+};
+let viewYear, viewMonth;
+let editingHabitId = null; // null = add new
+let dayModalDate = null;
+let selectedEmoji = EMOJIS[0];
+let selectedColor = COLORS[0];
+
+// ── PERSISTENCE ────────────────────────────────────────
+function load() {
+  try { const s = localStorage.getItem('streak-fresh:state:v1'); if(s) state = JSON.parse(s); } catch(e){}
+  if (!state.habits || !state.habits.length) state.habits = [];
+  if (!state.activeHabitId && state.habits.length) state.activeHabitId = state.habits[0].id;
+  const now = new Date(); viewYear = now.getFullYear(); viewMonth = now.getMonth();
+}
+function save() { try { localStorage.setItem('streak-fresh:state:v1', JSON.stringify(state)); } catch(e){} }
+
+// ── HELPERS ────────────────────────────────────────────
+function todayStr() { return new Date().toISOString().slice(0,10); }
+function uid() { return 'h' + Date.now(); }
+
+function getHabit(id) { return state.habits.find(h => h.id === (id ?? state.activeHabitId)); }
+
+function calcStreak(habit) {
+  if (!habit) return 0;
+  const set = new Set(habit.checkedDates);
+  const today = todayStr();
+  const yest = new Date(Date.now()-86400000).toISOString().slice(0,10);
+  let anchor = set.has(today) ? today : (set.has(yest) ? yest : null);
+  if (!anchor) return 0;
+  let s = 0, cur = new Date(anchor);
+  while (set.has(cur.toISOString().slice(0,10))) { s++; cur.setDate(cur.getDate()-1); }
+  return s;
+}
+
+// ── ACTIONS ────────────────────────────────────────────
+function toggleToday() {
+  const h = getHabit(); if (!h) return;
+  const t = todayStr();
+  const wasDone = h.checkedDates.includes(t);
+  if (wasDone) {
+    h.checkedDates = h.checkedDates.filter(d => d !== t);
+    showToast('已取消今日打卡');
+  } else {
+    h.checkedDates.push(t);
+    const streak = calcStreak(h);
+    if (streak > h.bestStreak) h.bestStreak = streak;
+    const ms = MILESTONES.find(m => m.days === streak);
+    if (ms) { setTimeout(() => { showToast(`🎉 ${ms.icon} 達成：${ms.name}！`); confetti(); }, 350); }
+    else { showToast(streak > 1 ? `🔥 連勝 ${streak} 天！` : '✅ 今日打卡完成！'); }
+    if (streak === 1) confetti();
+    // auto open note prompt
+    setTimeout(() => openDayModal(t), 600);
+  }
+  save(); render();
+}
+
+function toggleDateFromCal(ds) {
+  openDayModal(ds);
+}
+
+function toggleDayFromModal() {
+  const h = getHabit(); if (!h || !dayModalDate) return;
+  const ds = dayModalDate;
+  if (h.checkedDates.includes(ds)) {
+    h.checkedDates = h.checkedDates.filter(d => d !== ds);
+  } else {
+    if (ds <= todayStr()) {
+      h.checkedDates.push(ds);
+      const streak = calcStreak(h);
+      if (streak > h.bestStreak) h.bestStreak = streak;
+    }
+  }
+  save(); render();
+  updateDayModal(ds);
+}
+
+// ── DAY MODAL ─────────────────────────────────────────
+function openDayModal(ds) {
+  const h = getHabit(); if (!h) return;
+  dayModalDate = ds;
+  const isFuture = ds > todayStr();
+  if (isFuture) return;
+  updateDayModal(ds);
+  showOverlay('dayOverlay');
+  document.getElementById('noteEditArea').style.display = 'none';
+  document.getElementById('noteViewArea').style.display = '';
+}
+
+function updateDayModal(ds) {
+  const h = getHabit(); if (!h) return;
+  const done = h.checkedDates.includes(ds);
+  const [y,m,d] = ds.split('-');
+  const months = ['一','二','三','四','五','六','七','八','九','十','十一','十二'];
+  document.getElementById('dayTitle').textContent = h.emoji + ' ' + h.name;
+  document.getElementById('dayDateLabel').textContent = `${y} 年 ${months[+m-1]} 月 ${+d} 日`;
+  const btn = document.getElementById('dayToggleBtn');
+  btn.textContent = done ? '✓ 已打卡（點擊取消）' : '○ 未打卡（點擊完成）';
+  btn.style.background = done ? '#10B981' : '#555';
+  const note = h.notes[ds] || '';
+  const nd = document.getElementById('noteDisplay');
+  if (note) { nd.textContent = note; nd.classList.remove('note-empty'); }
+  else { nd.textContent = '還沒有備註，點擊下方編輯'; nd.classList.add('note-empty'); }
+  document.getElementById('noteInput').value = note;
+}
+
+function switchToNoteEdit() {
+  document.getElementById('noteViewArea').style.display = 'none';
+  document.getElementById('noteEditArea').style.display = '';
+  document.getElementById('noteInput').focus();
+}
+
+function cancelNoteEdit() {
+  document.getElementById('noteEditArea').style.display = 'none';
+  document.getElementById('noteViewArea').style.display = '';
+}
+
+function saveNote() {
+  const h = getHabit(); if (!h || !dayModalDate) return;
+  const val = document.getElementById('noteInput').value.trim();
+  if (val) h.notes[dayModalDate] = val;
+  else delete h.notes[dayModalDate];
+  save(); render();
+  cancelNoteEdit();
+  updateDayModal(dayModalDate);
+  showToast('備註已儲存 ✅');
+}
+
+// ── ADD / EDIT HABIT ───────────────────────────────────
+function openAddHabit(habitId) {
+  editingHabitId = habitId || null;
+  const h = habitId ? getHabit(habitId) : null;
+  document.getElementById('addHabitTitle').textContent = h ? '編輯習慣' : '新增習慣';
+  document.getElementById('hName').value = h ? h.name : '';
+  selectedEmoji = h ? h.emoji : EMOJIS[0];
+  selectedColor = h ? h.color : COLORS[0];
+  renderEmojiPicker();
+  renderColorPicker();
+  closeOverlay('manageOverlay');
+  showOverlay('addHabitOverlay');
+  setTimeout(() => document.getElementById('hName').focus(), 350);
+}
+
+function firstGrapheme(str) {
+  str = (str || '').trim();
+  if (!str) return '';
+  if (window.Intl && Intl.Segmenter) {
+    const it = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(str)[Symbol.iterator]();
+    const f = it.next();
+    return f.done ? '' : f.value.segment;
+  }
+  return Array.from(str)[0] || '';
+}
+function renderEmojiPicker() {
+  document.getElementById('emojiPreview').textContent = selectedEmoji || '❔';
+  document.getElementById('emojiInput').value = EMOJIS.includes(selectedEmoji) ? '' : selectedEmoji;
+  document.getElementById('emojiRow').innerHTML = EMOJIS.map(e =>
+    `<div class="emoji-opt${e===selectedEmoji?' selected':''}" onclick="pickEmoji('${e}')">${e}</div>`
+  ).join('');
+}
+function onEmojiInput(v) {
+  const g = firstGrapheme(v);
+  if (!g) return;
+  selectedEmoji = g;
+  document.getElementById('emojiPreview').textContent = g;
+  document.getElementById('emojiRow').querySelectorAll('.emoji-opt').forEach(el =>
+    el.classList.toggle('selected', el.textContent === g));
+}
+function renderColorPicker() {
+  document.getElementById('colorRow').innerHTML = COLORS.map(c =>
+    `<div class="color-opt${c===selectedColor?' selected':''}" style="background:${c}" onclick="pickColor('${c}')"></div>`
+  ).join('');
+}
+function pickEmoji(e) { selectedEmoji = e; document.getElementById('emojiInput').value=''; document.getElementById('emojiPreview').textContent=e; document.getElementById('emojiRow').querySelectorAll('.emoji-opt').forEach(el=>el.classList.toggle('selected', el.textContent===e)); }
+function pickColor(c) { selectedColor = c; renderColorPicker(); }
+
+function saveHabit() {
+  const name = document.getElementById('hName').value.trim();
+  if (!name) { showToast('請輸入習慣名稱'); return; }
+  if (editingHabitId) {
+    const h = getHabit(editingHabitId);
+    if (h) { h.name = name; h.emoji = selectedEmoji; h.color = selectedColor; }
+  } else {
+    state.habits.push({ id: uid(), name, emoji: selectedEmoji, color: selectedColor, checkedDates: [], notes: {}, bestStreak: 0 });
+    state.activeHabitId = state.habits[state.habits.length-1].id;
+  }
+  save(); render();
+  closeOverlay('addHabitOverlay');
+  showToast(editingHabitId ? '習慣已更新 ✅' : `「${name}」已新增 🎉`);
+}
+
+// ── MANAGE ─────────────────────────────────────────────
+function openManage() {
+  const list = document.getElementById('manageList');
+  list.innerHTML = state.habits.map(h => {
+    const streak = calcStreak(h);
+    return `<div class="manage-item" data-id="${h.id}">
+      <div class="drag-handle" title="拖曳排序">☰</div>
+      <div class="manage-item-icon">${h.emoji}</div>
+      <div style="min-width:0">
+        <div class="manage-item-name">${h.name}</div>
+        <div class="manage-item-streak">連勝 ${streak} 天・累計 ${h.checkedDates.length} 天</div>
+      </div>
+      <div style="flex:1"></div>
+      <button class="icon-btn" style="width:32px;height:32px;font-size:14px;margin-right:4px" onclick="closeOverlay('manageOverlay');openAddHabit('${h.id}')">✏️</button>
+      <button class="manage-del" onclick="deleteHabit('${h.id}')">🗑</button>
+    </div>`;
+  }).join('');
+  initDrag(list);
+  updateBackupUI();
+  showOverlay('manageOverlay');
+}
+
+function initDrag(list) {
+  list.querySelectorAll('.drag-handle').forEach(handle => {
+    handle.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const item = handle.closest('.manage-item');
+      handle.setPointerCapture(e.pointerId);
+      item.classList.add('dragging');
+      const move = ev => {
+        const items = [...list.querySelectorAll('.manage-item:not(.dragging)')];
+        const y = ev.clientY;
+        let before = null;
+        for (const it of items) {
+          const r = it.getBoundingClientRect();
+          if (y < r.top + r.height / 2) { before = it; break; }
+        }
+        if (before) list.insertBefore(item, before); else list.appendChild(item);
+      };
+      const up = () => {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', up);
+        handle.removeEventListener('pointercancel', up);
+        item.classList.remove('dragging');
+        const order = [...list.querySelectorAll('.manage-item')].map(el => el.dataset.id);
+        state.habits.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+        save(); renderTabs();
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', up);
+      handle.addEventListener('pointercancel', up);
+    });
+  });
+}
+
+function deleteHabit(id) {
+  if (!confirm('確定要刪除這個習慣嗎？（所有紀錄將一併刪除）')) return;
+  state.habits = state.habits.filter(h => h.id !== id);
+  if (state.activeHabitId === id) state.activeHabitId = state.habits[0]?.id || null;
+  save(); render();
+  openManage();
+}
+
+// ── RENDER ─────────────────────────────────────────────
+function render() {
+  renderTabs();
+  const h = getHabit();
+  if (!h) { renderEmpty(); return; }
+  const streak = calcStreak(h);
+  const color = h.color;
+  const done = h.checkedDates.includes(todayStr());
+
+  // ring
+  const circ = 2 * Math.PI * 60;
+  document.getElementById('ringFill').style.strokeDashoffset = circ * (1 - Math.min(streak/30, 1));
+  document.getElementById('ringFill').style.stroke = color;
+  document.getElementById('ringFill').style.strokeDasharray = circ;
+
+  // flame
+  const fe = document.getElementById('flameEmoji');
+  fe.textContent = streak > 0 ? h.emoji : '🩶';
+  fe.className = 'flame-emoji ' + (streak > 0 ? 'alive' : 'dead');
+  document.getElementById('streakNum').textContent = streak;
+  const mi = Math.min(Math.floor(streak / 7), MSGS.length-1);
+  document.getElementById('streakMsg').textContent = streak === 0 ? MSGS[0] : MSGS[Math.max(1, mi)];
+
+  // button
+  const btn = document.getElementById('checkBtn');
+  btn.className = 'check-btn ' + (done ? 'checked' : 'unchecked');
+  btn.textContent = done ? `✓ 今天已完成 ${h.emoji}` : `✓ 今天完成「${h.name}」！`;
+  if (!done) btn.style.background = color;
+  else btn.style.background = '';
+
+  // stats
+  document.getElementById('sCur').textContent = streak;
+  document.getElementById('sBest').textContent = h.bestStreak;
+  document.getElementById('sTotal').textContent = h.checkedDates.length;
+
+  renderCalendar(h, color);
+  renderMilestones(streak, color);
+}
+
+function renderEmpty() {
+  document.getElementById('flameEmoji').textContent = '🩶';
+  document.getElementById('flameEmoji').className = 'flame-emoji dead';
+  document.getElementById('streakNum').textContent = '0';
+  document.getElementById('streakMsg').textContent = '點擊右上角 ＋ 新增第一個習慣！';
+  document.getElementById('checkBtn').textContent = '先新增一個習慣吧！';
+  document.getElementById('checkBtn').className = 'check-btn checked';
+}
+
+function renderTabs() {
+  const wrap = document.getElementById('habitTabs');
+  wrap.innerHTML = state.habits.map(h => {
+    const active = h.id === state.activeHabitId;
+    const streak = calcStreak(h);
+    return `<button class="habit-tab${active?' active':''}"
+      style="${active ? `background:${h.color};border-color:${h.color}` : ''}"
+      onclick="switchHabit('${h.id}')">
+      ${h.emoji} ${h.name}
+      <span class="tab-streak">${streak}</span>
+    </button>`;
+  }).join('') + `<button class="add-tab-btn" onclick="openAddHabit()">＋</button>`;
+}
+
+function switchHabit(id) {
+  state.activeHabitId = id;
+  render();
+}
+
+function renderCalendar(h, color) {
+  const months = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+  const dows   = ['日','一','二','三','四','五','六'];
+  document.getElementById('calTitle').textContent = `${viewYear} 年 ${months[viewMonth]}`;
+  const g = document.getElementById('calGrid');
+  g.innerHTML = dows.map(d => `<div class="cal-dow">${d}</div>`).join('');
+  const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMo = new Date(viewYear, viewMonth+1, 0).getDate();
+  const today = todayStr();
+  for (let i = 0; i < firstDay; i++) {
+    const dd = new Date(viewYear, viewMonth, 1-(firstDay-i));
+    g.innerHTML += `<div class="cal-day other-month">${dd.getDate()}</div>`;
+  }
+  for (let d = 1; d <= daysInMo; d++) {
+    const ds = `${viewYear}-${String(viewMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const done = h.checkedDates.includes(ds);
+    const hasNote = !!h.notes[ds];
+    const isToday = ds === today;
+    const isFuture = ds > today;
+    let cls = 'cal-day';
+    if (done) cls += ' done';
+    if (isToday) cls += ' today';
+    if (isFuture) cls += ' future';
+    const dotHtml = hasNote ? `<span class="note-dot"></span>` : '';
+    const style = done ? `style="background:${color}"` : (isToday ? `style="outline-color:${color}"` : '');
+    g.innerHTML += `<div class="${cls}" ${style} onclick="toggleDateFromCal('${ds}')">${d}${dotHtml}</div>`;
+  }
+}
+
+function renderMilestones(streak, color) {
+  document.getElementById('msList').innerHTML = MILESTONES.map(m => {
+    const earned = streak >= m.days;
+    return `<div class="ms-item">
+      <div class="ms-icon-wrap${earned?' earned':''}" style="${earned?`background:${color}22`:''}">${m.icon}</div>
+      <div class="ms-info">
+        <div class="ms-name">${m.name}</div>
+        <div class="ms-days">${m.desc}</div>
+      </div>
+      <div class="ms-tick${earned?' earned':''}">✅</div>
+    </div>`;
+  }).join('');
+}
+
+function prevMonth() { if (--viewMonth < 0) { viewMonth=11; viewYear--; } renderCalendar(getHabit(), getHabit()?.color); }
+function nextMonth() { if (++viewMonth > 11) { viewMonth=0; viewYear++; } renderCalendar(getHabit(), getHabit()?.color); }
+
+
+// ── BACKUP / RESTORE ───────────────────────────────────
+function backupPayload() {
+  return JSON.stringify({ app:'streak', version:3, exportedAt:new Date().toISOString(), ...state }, null, 0);
+}
+function markBackedUp() {
+  try { localStorage.setItem('streak-fresh:last-backup-at', String(Date.now())); } catch(e){}
+  updateBackupUI();
+}
+function updateBackupUI() {
+  const t = Number(localStorage.getItem('streak-fresh:last-backup-at') || 0);
+  const label = document.getElementById('lastBackupLabel');
+  const tip = document.getElementById('backupTip');
+  const hasData = state.habits.some(h => h.checkedDates.length);
+  if (label) label.textContent = t ? '上次備份：' + new Date(t).toLocaleDateString('zh-TW') + ' ' + new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}) : '還沒有備份過。建議存成檔案，放進「檔案」或 iCloud';
+  if (!tip) return;
+  const days = t ? (Date.now() - t) / 86400000 : Infinity;
+  if (hasData && days >= 7) {
+    document.getElementById('backupTipText').textContent = t ? `已經 ${Math.floor(days)} 天沒備份了` : '還沒備份過，建議現在備份一次';
+    tip.style.display = 'flex';
+  } else tip.style.display = 'none';
+}
+async function exportBackupFile() {
+  const text = backupPayload();
+  const name = 'streak-backup-' + todayStr() + '.json';
+  try {
+    const file = new File([text], name, { type:'application/json' });
+    if (navigator.canShare && navigator.canShare({ files:[file] })) {
+      await navigator.share({ files:[file], title:'連勝紀錄備份' });
+      markBackedUp(); showToast('備份完成 ✅'); return;
+    }
+  } catch(e) {
+    if (e && e.name === 'AbortError') return;
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type:'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    markBackedUp(); showToast('備份檔已下載 ✅');
+  } catch(e) { copyBackup(); }
+}
+function copyBackup() {
+  const text = backupPayload();
+  const fallback = () => {
+    document.getElementById('restoreArea').style.display = '';
+    const ta = document.getElementById('restoreInput');
+    ta.value = text; ta.focus(); ta.select();
+    showToast('請手動全選並複製');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => { markBackedUp(); showToast('備份已複製 ✅ 請貼到備忘錄保存'); }, fallback);
+  } else fallback();
+}
+function toggleRestore() {
+  const a = document.getElementById('restoreArea');
+  a.style.display = a.style.display === 'none' ? '' : 'none';
+}
+function applyRestore(raw) {
+  try {
+    const data = JSON.parse(raw.trim());
+    if (!data || !Array.isArray(data.habits)) throw new Error('bad');
+    if (!confirm('確定要用備份覆蓋目前所有資料嗎？')) return;
+    state = { habits:data.habits, activeHabitId:data.activeHabitId };
+    if (!state.habits.find(h => h.id === state.activeHabitId)) state.activeHabitId = state.habits[0]?.id || null;
+    save(); render(); closeOverlay('manageOverlay'); updateBackupUI();
+    showToast('還原完成 ✅');
+  } catch(e) { showToast('備份格式不正確'); }
+}
+function restoreBackup() { applyRestore(document.getElementById('restoreInput').value); }
+function restoreFromFile(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => applyRestore(String(r.result));
+  r.readAsText(f);
+  input.value = '';
+}
+
+// ── OVERLAY HELPERS ────────────────────────────────────
+function showOverlay(id) { document.getElementById(id).classList.add('show'); }
+function closeOverlay(id) { document.getElementById(id).classList.remove('show'); }
+function handleOvClick(e, id) { if (e.target === document.getElementById(id)) closeOverlay(id); }
+
+// ── TOAST ──────────────────────────────────────────────
+let tt;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+// ── CONFETTI ───────────────────────────────────────────
+function confetti() {
+  const c = document.getElementById('confetti');
+  c.innerHTML = '';
+  const cols = ['#FF6B35','#FFD166','#06D6A0','#118AB2','#EF476F','#8B5CF6'];
+  for (let i = 0; i < 45; i++) {
+    const el = document.createElement('div');
+    el.className = 'cp';
+    el.style.cssText = `left:${Math.random()*100}%;top:-10px;background:${cols[Math.floor(Math.random()*cols.length)]};animation-delay:${Math.random()*.6}s;animation-duration:${1.2+Math.random()*.8}s;transform:rotate(${Math.random()*360}deg)`;
+    c.appendChild(el);
+  }
+  setTimeout(() => c.innerHTML = '', 3000);
+}
+
+// ── INSTALL BANNER ─────────────────────────────────────
+function showInstallBanner() {
+  if (!localStorage.getItem('streak-fresh:install-dismissed') && !window.navigator.standalone)
+    document.getElementById('installTip').style.display = 'flex';
+}
+function dismissInstall() {
+  document.getElementById('installTip').style.display = 'none';
+  localStorage.setItem('streak-fresh:install-dismissed', '1');
+}
+
+// ── SERVICE WORKER ─────────────────────────────────────
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// ── BOOT ───────────────────────────────────────────────
+load(); render(); showInstallBanner(); updateBackupUI();
+</script>
+</body>
+</html>

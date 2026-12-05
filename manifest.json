@@ -1,0 +1,26 @@
+{
+  "name": "Streak",
+  "short_name": "Streak",
+  "description": "多習慣每日打卡，記錄連勝天數與備註",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f0f0e",
+  "theme_color": "#1a1a18",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./",
+  "scope": "./"
+}
