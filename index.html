@@ -160,6 +160,17 @@
     /* ── STATS ── */
     .stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin-bottom: 16px; }
     .stat { background: var(--surface); border-radius: 14px; border: 1px solid var(--border); padding: 12px 8px; text-align: center; }
+    .monthly-summary-button { margin-bottom: 16px; }
+    .summary-month { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .summary-month output { font-weight: 800; }
+    .summary-month button:disabled { opacity: 0.4; cursor: default; }
+    .summary-caption { color: var(--muted); font-size: 13px; margin: 12px 0 16px; }
+    .summary-chart { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 16px; }
+    .summary-row-label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
+    .summary-row-name { overflow-wrap: anywhere; }
+    .summary-row-count { white-space: nowrap; }
+    .summary-track { height: 10px; margin-top: 6px; overflow: hidden; background: var(--border); border-radius: 12px; }
+    .summary-fill { display: block; height: 100%; border-radius: inherit; }
     .stat-v { font-size: 22px; font-weight: 900; }
     .stat-l { font-size: 10px; font-weight: 700; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
 
@@ -429,6 +440,7 @@
       <div class="stat"><div class="stat-v" id="sTotal">0</div><div class="stat-l">累計天數</div></div>
       <div class="stat"><div class="stat-v" id="sMonth">0</div><div class="stat-l">本月打卡</div></div>
     </div>
+    <button class="btn-ghost monthly-summary-button" onclick="openMonthlySummary()">📊 月度總結</button>
 
     <!-- CALENDAR -->
     <div class="cal-card">
@@ -449,6 +461,20 @@
 </div>
 
 <!-- ── MODAL: ADD HABIT ── -->
+<div class="overlay" id="summaryOverlay" onclick="handleOvClick(event,'summaryOverlay')">
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <h2 class="sheet-title" id="summaryTitle">月度總結</h2>
+    <div class="summary-month">
+      <button class="icon-btn" aria-label="上個月" onclick="changeSummaryMonth(-1)">‹</button>
+      <output id="summaryMonth"></output>
+      <button class="icon-btn" id="summaryNext" aria-label="下個月" onclick="changeSummaryMonth(1)">›</button>
+    </div>
+    <p class="summary-caption" id="summaryCaption"></p>
+    <ul class="summary-chart" id="summaryChart" aria-label="各習慣打卡天數"></ul>
+    <button class="btn-ghost" onclick="closeOverlay('summaryOverlay')">關閉</button>
+  </section>
+</div>
+
 <div class="overlay" id="addHabitOverlay" onclick="handleOvClick(event,'addHabitOverlay')">
   <div class="sheet">
     <div class="sheet-handle"></div>
@@ -552,6 +578,7 @@ let state = {
   activeHabitId: 'h1',
 };
 let viewYear, viewMonth;
+let summaryMonth;
 let editingHabitId = null; // null = add new
 let dayModalDate = null;
 let selectedEmoji = EMOJIS[0];
@@ -584,6 +611,62 @@ function countMonthlyCheckIns(habit, day = todayStr()) {
 function uid() { return 'h' + Date.now(); }
 
 function getHabit(id) { return state.habits.find(h => h.id === (id ?? state.activeHabitId)); }
+
+function openMonthlySummary() {
+  const now = new Date();
+  summaryMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  renderMonthlySummary();
+  document.getElementById('summaryOverlay').classList.add('show');
+}
+
+function changeSummaryMonth(offset) {
+  const next = new Date(summaryMonth.getFullYear(), summaryMonth.getMonth() + offset, 1);
+  if (dateKey(next).slice(0, 7) > todayStr().slice(0, 7)) return;
+  summaryMonth = next;
+  renderMonthlySummary();
+}
+
+function renderMonthlySummary() {
+  const year = summaryMonth.getFullYear();
+  const month = summaryMonth.getMonth();
+  const lastDay = new Date(year, month + 1, 0);
+  const today = todayStr();
+  const endOfMonth = dateKey(lastDay);
+  const isCurrentMonth = endOfMonth.slice(0, 7) === today.slice(0, 7);
+  const cutoff = isCurrentMonth ? today : endOfMonth;
+  document.getElementById('summaryMonth').textContent = `${year} 年 ${month + 1} 月`;
+  document.getElementById('summaryNext').disabled = isCurrentMonth;
+  document.getElementById('summaryCaption').textContent = state.habits.length
+    ? `${isCurrentMonth ? '本月截至今天' : '整月統計'} · 每條滿格代表 ${lastDay.getDate()} 天`
+    : '新增習慣後，這裡會顯示各習慣的打卡統計。';
+
+  const chart = document.getElementById('summaryChart');
+  chart.replaceChildren();
+  for (const habit of state.habits) {
+    const count = countMonthlyCheckIns(habit, cutoff);
+    const row = document.createElement('li');
+    const label = document.createElement('div');
+    label.className = 'summary-row-label';
+    const name = document.createElement('span');
+    name.className = 'summary-row-name';
+    name.textContent = `${habit.emoji} ${habit.name}`;
+    const value = document.createElement('strong');
+    value.className = 'summary-row-count';
+    value.textContent = `${count} 天`;
+    label.append(name, value);
+
+    const track = document.createElement('div');
+    track.className = 'summary-track';
+    track.setAttribute('aria-hidden', 'true');
+    const bar = document.createElement('span');
+    bar.className = 'summary-fill';
+    bar.style.width = `${count / lastDay.getDate() * 100}%`;
+    bar.style.backgroundColor = habit.color || COLORS[0];
+    track.append(bar);
+    row.append(label, track);
+    chart.append(row);
+  }
+}
 
 function calcStreak(habit) {
   if (!habit) return 0;
@@ -1106,6 +1189,7 @@ load(); render(); showInstallBanner(); updateBackupUI();
 let monthlyRefresh;
 function refreshMonthlyStats() {
   document.getElementById('sMonth').textContent = countMonthlyCheckIns(getHabit());
+  if (document.getElementById('summaryOverlay').classList.contains('show')) renderMonthlySummary();
   clearTimeout(monthlyRefresh);
   const nextDay = new Date();
   nextDay.setHours(24, 0, 0, 0);
