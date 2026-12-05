@@ -260,12 +260,14 @@
     .emoji-opt:active { transform: scale(0.88); }
 
     /* color picker */
-    .color-row { display: flex; gap: 8px; margin-bottom: 20px; }
+    .color-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .color-opt {
       width: 32px; height: 32px; border-radius: 50%;
       cursor: pointer; border: 3px solid transparent;
       transition: all 0.12s;
     }
+    .custom-color { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; color: var(--text); }
+    .custom-color input { width: 44px; height: 40px; cursor: pointer; }
     .color-opt.selected { border-color: var(--text); transform: scale(1.15); }
 
     /* buttons */
@@ -453,6 +455,7 @@
     <div class="emoji-row" id="emojiRow"></div>
     <div class="field-label">顏色</div>
     <div class="color-row" id="colorRow"></div>
+    <label class="custom-color"><input type="color" id="customColor" oninput="pickColor(this.value)"/>自訂顏色</label>
     <button class="btn-primary" id="addHabitSaveBtn" onclick="saveHabit()">儲存</button>
     <button class="btn-ghost" onclick="closeOverlay('addHabitOverlay')">取消</button>
   </div>
@@ -700,12 +703,15 @@ function onEmojiInput(v) {
     el.classList.toggle('selected', el.textContent === g));
 }
 function renderColorPicker() {
+  const input = document.getElementById('customColor');
+  const color = /^#[0-9a-f]{6}$/i.test(selectedColor) ? selectedColor : COLORS[0];
+  if (input.value !== color.toLowerCase()) input.value = color;
   document.getElementById('colorRow').innerHTML = COLORS.map(c =>
     `<div class="color-opt${c===selectedColor?' selected':''}" style="background:${c}" onclick="pickColor('${c}')"></div>`
   ).join('');
 }
 function pickEmoji(e) { selectedEmoji = e; document.getElementById('emojiInput').value=''; document.getElementById('emojiPreview').textContent=e; document.getElementById('emojiRow').querySelectorAll('.emoji-opt').forEach(el=>el.classList.toggle('selected', el.textContent===e)); }
-function pickColor(c) { selectedColor = c; renderColorPicker(); }
+function pickColor(c) { selectedColor = c.toUpperCase(); renderColorPicker(); }
 
 function saveHabit() {
   const name = document.getElementById('hName').value.trim();
