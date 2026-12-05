@@ -266,8 +266,16 @@
       cursor: pointer; border: 3px solid transparent;
       transition: all 0.12s;
     }
-    .custom-color { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; color: var(--text); }
-    .custom-color input { width: 44px; height: 40px; cursor: pointer; }
+    .custom-palette { margin: 0 0 20px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+    .custom-palette legend { padding: 0 6px; color: var(--muted2); font-size: 12px; font-weight: 700; }
+    .color-preview { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 13px; }
+    .color-preview span { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--muted2); }
+    .color-slider { display: grid; grid-template-columns: 3em minmax(0, 1fr); align-items: center; gap: 8px; min-height: 44px; font-size: 13px; }
+    .color-slider input { width: 100%; height: 28px; margin: 0; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; touch-action: pan-y; }
+    .color-slider input::-webkit-slider-runnable-track { height: 10px; border-radius: 10px; background: var(--slider-track); }
+    .color-slider input::-moz-range-track { height: 10px; border-radius: 10px; background: var(--slider-track); }
+    .color-slider input::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border: 2px solid #fff; border-radius: 50%; background: #262626; box-shadow: 0 0 0 1px #666; }
+    .color-slider input::-moz-range-thumb { width: 22px; height: 22px; border: 2px solid #fff; border-radius: 50%; background: #262626; box-shadow: 0 0 0 1px #666; }
     .color-opt.selected { border-color: var(--text); transform: scale(1.15); }
 
     /* buttons */
@@ -455,7 +463,13 @@
     <div class="emoji-row" id="emojiRow"></div>
     <div class="field-label">顏色</div>
     <div class="color-row" id="colorRow"></div>
-    <label class="custom-color"><input type="color" id="customColor" oninput="pickColor(this.value)"/>自訂顏色</label>
+    <fieldset class="custom-palette">
+      <legend>自訂顏色</legend>
+      <div class="color-preview"><span id="colorPreview" aria-hidden="true"></span><output id="colorHex"></output></div>
+      <label class="color-slider">色相<input type="range" id="colorHue" min="0" max="359" oninput="updateCustomColor()" style="--slider-track:linear-gradient(to right, red, yellow, lime, cyan, blue, magenta, red)"/></label>
+      <label class="color-slider">飽和度<input type="range" id="colorSaturation" min="0" max="100" oninput="updateCustomColor()"/></label>
+      <label class="color-slider">亮度<input type="range" id="colorLightness" min="0" max="100" oninput="updateCustomColor()"/></label>
+    </fieldset>
     <button class="btn-primary" id="addHabitSaveBtn" onclick="saveHabit()">儲存</button>
     <button class="btn-ghost" onclick="closeOverlay('addHabitOverlay')">取消</button>
   </div>
@@ -703,12 +717,59 @@ function onEmojiInput(v) {
     el.classList.toggle('selected', el.textContent === g));
 }
 function renderColorPicker() {
-  const input = document.getElementById('customColor');
   const color = /^#[0-9a-f]{6}$/i.test(selectedColor) ? selectedColor : COLORS[0];
-  if (input.value !== color.toLowerCase()) input.value = color;
+  const [hue, saturation, lightness] = hexToHsl(color);
+  document.getElementById('colorHue').value = Math.round(hue) % 360;
+  document.getElementById('colorSaturation').value = Math.round(saturation);
+  document.getElementById('colorLightness').value = Math.round(lightness);
   document.getElementById('colorRow').innerHTML = COLORS.map(c =>
-    `<div class="color-opt${c===selectedColor?' selected':''}" style="background:${c}" onclick="pickColor('${c}')"></div>`
+    `<div class="color-opt" data-color="${c}" style="background:${c}" onclick="pickColor('${c}')"></div>`
   ).join('');
+  renderColorPreview();
+}
+function renderColorPreview() {
+  const hue = document.getElementById('colorHue').valueAsNumber;
+  const saturation = document.getElementById('colorSaturation');
+  const lightness = document.getElementById('colorLightness');
+  const color = /^#[0-9a-f]{6}$/i.test(selectedColor) ? selectedColor.toUpperCase() : COLORS[0];
+  document.getElementById('colorPreview').style.backgroundColor = color;
+  document.getElementById('colorHex').textContent = color;
+  saturation.style.setProperty('--slider-track', `linear-gradient(to right, hsl(${hue} 0% ${lightness.value}%), hsl(${hue} 100% ${lightness.value}%))`);
+  lightness.style.setProperty('--slider-track', `linear-gradient(to right, #000, hsl(${hue} ${saturation.value}% 50%), #fff)`);
+  document.querySelectorAll('#colorRow .color-opt').forEach(swatch =>
+    swatch.classList.toggle('selected', swatch.dataset.color === color)
+  );
+}
+function hexToHsl(hex) {
+  const rgb = hex.slice(1).match(/../g).map(channel => parseInt(channel, 16) / 255);
+  const [red, green, blue] = rgb;
+  const max = Math.max(...rgb);
+  const min = Math.min(...rgb);
+  const range = max - min;
+  const lightness = (max + min) / 2;
+  if (range === 0) return [0, 0, lightness * 100];
+  const hueSectors = [(green - blue) / range, (blue - red) / range + 2, (red - green) / range + 4];
+  const hue = (hueSectors[rgb.indexOf(max)] * 60 + 360) % 360;
+  const saturation = range / (1 - Math.abs(2 * lightness - 1));
+  return [hue, saturation * 100, lightness * 100];
+}
+function hslToHex(hue, saturation, lightness) {
+  const level = lightness / 100;
+  const amplitude = saturation / 100 * Math.min(level, 1 - level);
+  const rgb = [0, 8, 4].map(offset => {
+    const wave = (offset + hue / 30) % 12;
+    const channel = level - amplitude * Math.max(-1, Math.min(wave - 3, 9 - wave, 1));
+    return Math.round(channel * 255).toString(16).padStart(2, '0');
+  });
+  return '#' + rgb.join('').toUpperCase();
+}
+function updateCustomColor() {
+  selectedColor = hslToHex(
+    document.getElementById('colorHue').valueAsNumber,
+    document.getElementById('colorSaturation').valueAsNumber,
+    document.getElementById('colorLightness').valueAsNumber
+  );
+  renderColorPreview();
 }
 function pickEmoji(e) { selectedEmoji = e; document.getElementById('emojiInput').value=''; document.getElementById('emojiPreview').textContent=e; document.getElementById('emojiRow').querySelectorAll('.emoji-opt').forEach(el=>el.classList.toggle('selected', el.textContent===e)); }
 function pickColor(c) { selectedColor = c.toUpperCase(); renderColorPicker(); }
